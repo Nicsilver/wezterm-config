@@ -154,15 +154,12 @@ config.colors = {
   },
 }
 
-config.window_close_confirmation = 'NeverPrompt'
--- NeverPrompt only covers closing a window. The tab ✕'s "Really kill this tab"
--- overlay asks the mux whether anything in the pane's process tree is
--- "stateful", which walks EVERY descendant against
--- skip_close_confirmation_for_processes_named — unwinnable when Claude Code
--- shells out to arbitrary tools. This hook short-circuits that walk (a false
--- here beats the name list), so tabs just close.
+config.window_close_confirmation = 'AlwaysPrompt'
+-- AlwaysPrompt still skips the prompt when no pane counts as "stateful", and
+-- the default check goes by process names. Answering true for every pane makes
+-- closing the window always ask. The tab ✕ uses the same check, so it asks too.
 wezterm.on('mux-is-process-stateful', function()
-  return false
+  return true
 end)
 
 -- Bigger, padded new-tab button; the fancy bar does honor tab_bar_style for
@@ -208,7 +205,12 @@ config.keys = {
   -- Ctrl+T never reaches terminal apps (Claude Code's todo toggle, bash
   -- transpose) and Ctrl+W won't delete-word in shells.
   { key = 't', mods = 'CTRL', action = act.SpawnTab 'CurrentPaneDomain' },
-  { key = 'w', mods = 'CTRL', action = act.CloseCurrentTab { confirm = false } },
+  -- Closing the last tab closes the window, so only that one asks.
+  { key = 'w', mods = 'CTRL',
+    action = wezterm.action_callback(function(window, pane)
+      local last = #window:mux_window():tabs() == 1
+      window:perform_action(act.CloseCurrentTab { confirm = last }, pane)
+    end) },
 
   { key = 'LeftArrow', mods = 'ALT', action = act.ActivateTabRelative(-1) },
   { key = 'RightArrow', mods = 'ALT', action = act.ActivateTabRelative(1) },
