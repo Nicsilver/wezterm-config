@@ -8,7 +8,7 @@ local M = {}
 M.bg = '#121212'
 M.bg_hover = '#1F1F1F'
 
-function M.apply(config)
+function M.apply(config, here)
   -- Shell: same as Windows Terminal default profile
   config.default_prog = { 'pwsh.exe' }
   config.default_cwd = 'C:\\Programming'
@@ -50,8 +50,21 @@ function M.apply(config)
     end
   end
 
+  -- On an image paste Claude Code starts powershell.exe to read the clipboard,
+  -- which takes seconds when PowerShell hasn't run for a while. It reads a
+  -- pasted .png path directly, so images are saved to a file and pasted as a
+  -- path. Without the helper built, images take Claude Code's slow route.
+  local paste_image = here .. '/windows/paste-image/target/release/paste-image.exe'
   table.insert(config.keys,
-    { key = 'v', mods = 'CTRL', action = act.PasteFrom 'Clipboard' })
+    { key = 'v', mods = 'CTRL',
+      action = wezterm.action_callback(function(window, pane)
+        local ran, ok, path = pcall(wezterm.run_child_process, { paste_image })
+        if ran and ok and path ~= '' then
+          pane:send_paste(path)
+        else
+          window:perform_action(act.PasteFrom 'Clipboard', pane)
+        end
+      end) })
   -- Split pane (was DuplicatePaneAuto in Windows Terminal)
   table.insert(config.keys,
     { key = 'd', mods = 'ALT|SHIFT',

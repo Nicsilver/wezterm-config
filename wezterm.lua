@@ -235,6 +235,6 @@ config.keys = {
     end) },
 }
 
-platform.apply(config)
+platform.apply(config, here)
 
 return config

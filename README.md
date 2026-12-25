@@ -35,6 +35,13 @@ Adjust the clone path per machine. It's `loadfile(entry)(entry)` rather than `do
 
 4. Start WezTerm. `wezterm ls-fonts` should print "Will synthesize dim" under `When Intensity=Half`.
 
+5. Build the image paste helper (needs Rust). Ctrl+V still works without it, but image pastes into Claude Code then go through a slow PowerShell start:
+
+   ```
+   cd windows\paste-image
+   cargo build --release
+   ```
+
 ## Install (macOS)
 
 1. Install a WezTerm nightly. The upstream `wezterm@nightly` cask can fail its install step on APFS; if it does, install from a locally patched copy of the cask.
